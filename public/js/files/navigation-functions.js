@@ -37,7 +37,7 @@ export async function selectDecade(decade) {
 
   // 3. Verificación Premium (para décadas normales bloqueadas)
   if (isPremiumDecade(decade) && !hasPremiumAccess()) {
-    showPremiumModal("Contenido premium. Próximamente disponible mediante desbloqueo.");
+    showPremiumModal("«Todas las Décadas» es contenido premium. Desbloquéalo todo con un único pago.");
     return;
   }
 
@@ -105,10 +105,11 @@ export async function confirmReturnToMenu() {
       document.getElementById("elderly-other-player-names-inputs").innerHTML = ""; // Limpiar inputs extra
       showScreen("elderly-mode-intro-screen"); // Volver a la pantalla de inicio del modo fácil
     } else if (globalThis.isSummerSongsMode) {
-      // <-- NUEVA CONDICIÓN PARA MODO VERANO
-      globalThis.isSummerSongsMode = false; // Resetear el estado
-      globalThis.gameState = {}; // Limpiar gameState
-      showScreen("decade-selection-screen"); // Volver a la selección de década
+      // Ediciones especiales: volver a su menú
+      globalThis.isSummerSongsMode = false;
+      globalThis.gameState = { selectedDecade: "especiales" };
+      generateCategoryButtons();
+      showScreen("category-screen");
     } else {
       // Modo offline normal
       if (globalThis.gameState.selectedDecade === "Todas") {
@@ -185,6 +186,11 @@ export function setEndGameNavigationButtons() {
 
   backToCategories.onclick = () => {
     closeHamburgerMenu();
+    if (globalThis.isSummerSongsMode) {
+      globalThis.isSummerSongsMode = false;
+      globalThis.gameState = { selectedDecade: "especiales" };
+    }
+    generateCategoryButtons();
     showScreen("category-screen");
   };
 
@@ -214,6 +220,7 @@ export async function selectCategory(category) {
   }
 
   globalThis.gameState.category = category;
+  globalThis.isSummerSongsMode = false; // por si la partida anterior fue una edición especial
 
   try {
     // 3. Carga de canciones según el modo

@@ -17,9 +17,43 @@ globalThis.allPossibleCategories = allPossibleCategories;
 // Exportamos la lista blanca para que main.js la pueda leer
 globalThis.VALID_CATEGORIES_PER_DECADE = VALID_CATEGORIES_PER_DECADE;
 
+// Canciones que vienen del juego de los directos (data/songs-directos, generadas con scripts/importar-directos.mjs).
+// En las décadas se suman a las de siempre; las ediciones especiales solo existen ahí.
+const DIRECTOS_POR_DECADA = {
+  "80s": ["espanol", "ingles"],
+  "90s": ["espanol", "ingles"],
+  "00s": ["espanol", "ingles"],
+  "10s": ["espanol", "ingles"],
+  actual: ["espanol", "ingles"],
+};
+const EDICIONES_ESPECIALES = ["exitos", "numerosuno", "rock", "eurovision", "ot", "disney", "verano", "navidad"];
+globalThis.EDICIONES_ESPECIALES = EDICIONES_ESPECIALES;
+
+const cancionesDirectos = {};
+globalThis.registrarCancionesDirectos = (decade, category, songs) => {
+  cancionesDirectos[`${decade}/${category}`] = songs;
+};
+
+function cargarScript(src) {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => resolve(true);
+    script.onerror = () => {
+      script.remove();
+      console.warn(`⚠️ No se pudo cargar: ${src}`);
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+}
+
+// Cargas en curso o terminadas: dos llamadas a la vez esperan a la misma carga.
+const cargas = new Map();
+
 /**
- * Carga las canciones para una década y categoría específica desde un archivo JS.
- * @param {string} decade - La década seleccionada (ej. '80s', 'Todas').
+ * Carga las canciones para una década y categoría específica desde sus archivos JS.
+ * @param {string} decade - La década seleccionada (ej. '80s', 'Todas') o una edición especial (ej. 'rock').
  * @param {string} category - La categoría seleccionada (ej. 'espanol', 'consolidated').
  * @returns {Promise<void>} Una promesa que se resuelve cuando las canciones han sido cargadas.
  */
@@ -28,62 +62,43 @@ async function loadSongsForDecadeAndCategory(decade, category) {
     return loadAllSongs();
   }
 
-  const internalKey = decade.toLowerCase() === "actual" ? "actual" : decade;
-
-  // Inicialización segura
-  globalThis.allSongsByDecadeAndCategory[internalKey] = globalThis.allSongsByDecadeAndCategory[internalKey] || {};
-
-  // Si ya hay datos, salimos
-  if (
-    globalThis.allSongsByDecadeAndCategory[internalKey][category] &&
-    globalThis.allSongsByDecadeAndCategory[internalKey][category].length > 0
-  ) {
-    return Promise.resolve();
+  const key = decade.toLowerCase() === "actual" ? "actual" : decade;
+  const carga = claveLista(key, category);
+  if (!cargas.has(carga)) {
+    cargas.set(
+      carga,
+      cargarLista(key, category).then((ok) => {
+        if (!ok) cargas.delete(carga); // sin conexión: se vuelve a intentar la próxima vez
+      }),
+    );
   }
+  return cargas.get(carga);
+}
 
-  globalThis.allSongsByDecadeAndCategory[internalKey][category] = [];
+async function cargarLista(key, category) {
+  const store = globalThis.allSongsByDecadeAndCategory;
+  store[key] = store[key] || {};
+  store[key][category] = []; // si es un reintento, se parte de cero para no repetir canciones
 
-  const folderName = decade.toLowerCase() === "actual" ? "actual" : decade;
+  const soloDirectos = EDICIONES_ESPECIALES.includes(key) && key !== "verano";
+  const conDirectos = soloDirectos || DIRECTOS_POR_DECADA[key]?.includes(category);
 
-  const scriptPaths = [`/data/songs/${folderName}/${category}.js`];
+  const resultados = await Promise.all([
+    soloDirectos || cargarScript(`/data/songs/${key}/${category}.js`),
+    !conDirectos || cargarScript(`/data/songs-directos/${key}/${category}.js`),
+  ]);
 
-  const loadScript = (paths, resolve, reject) => {
-    if (paths.length === 0) {
-      resolve();
-      return;
-    }
-
-    const [currentPath, ...restPaths] = paths;
-    const script = document.createElement("script");
-    script.src = currentPath;
-
-    script.onload = () => {
-      const songsArray = globalThis.allSongsByDecadeAndCategory[internalKey][category];
-      if (Array.isArray(songsArray)) {
-        songsArray.forEach((song) => {
-          song.originalDecade = internalKey;
-          song.originalCategory = category;
-        });
-      }
-      resolve();
-    };
-
-    script.onerror = () => {
-      script.remove();
-      // Si falla, intentamos rutas alternativas si las hubiera (aquí solo hay una estricta)
-      if (restPaths.length > 0) {
-        loadScript(restPaths, resolve, reject);
-      } else {
-        console.warn(`⚠️ No se pudo cargar: ${currentPath}`);
-        resolve();
-      }
-    };
-    document.head.appendChild(script);
-  };
-
-  return new Promise((resolve, reject) => {
-    loadScript(scriptPaths, resolve, reject);
+  const songs = [...(store[key][category] || []), ...(cancionesDirectos[claveLista(key, category)] || [])];
+  songs.forEach((song) => {
+    song.originalDecade = key;
+    song.originalCategory = category;
   });
+  store[key][category] = songs;
+  return resultados.every(Boolean);
+}
+
+function claveLista(key, category) {
+  return `${key}/${category}`;
 }
 
 /**

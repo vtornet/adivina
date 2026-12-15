@@ -62,6 +62,14 @@ Special cases:
 - `verano/consolidated.js` and `elderly/consolidated.js` use `"consolidated"` as the category key.
 - All `espanol.js` and `ingles.js` files (80s–actual) have real Spotify URLs. `spotify_urls.py` was used to fill them via the Spotify Search API — do not re-run unless new placeholders appear.
 
+### Songs from the TikTok live game (`data/songs-directos/`)
+
+`data/songs-directos/[decade]/[category].js` holds the songs imported from the live game (`D:\adivina-live`), with their clips in `public/audio/directos/`. They are **generated**: don't edit them by hand, re-run `node scripts/importar-directos.mjs` (needs ffmpeg; it skips duplicates and clips already converted).
+
+- Each file calls `globalThis.registrarCancionesDirectos(decade, category, songs)`. `songs-loader.js` merges them with `data/songs/` when a list is requested.
+- They are kept apart because the live game's own importer reads `data/songs/` and the `VALID_CATEGORIES_PER_DECADE` constant; mixing them would duplicate songs there. For the same reason, don't add the special editions to `VALID_CATEGORIES_PER_DECADE`.
+- **Special editions** (`globalThis.EDICIONES_ESPECIALES` in `songs-loader.js`): `exitos`, `numerosuno`, `rock`, `eurovision`, `ot`, `disney`, `verano`, `navidad`. Each is a "decade" with the single category `consolidated`, started with `startSpecialGame(edition)`. All are premium.
+
 ### Decades and Categories
 
 Defined in `public/app_info/app-info.js` and `public/js/constants/app-constants.js`.
@@ -69,7 +77,7 @@ Defined in `public/app_info/app-info.js` and `public/js/constants/app-constants.
 - **Decades**: `80s`, `90s`, `00s`, `10s`, `actual`, `verano`, `Todas` (all), `elderly`
 - **Categories**: `espanol`, `ingles`, `peliculas`, `series`, `tv`, `infantiles`, `anuncios`, `consolidated`
 - **Premium categories** (require payment): `peliculas`, `series`, `tv`, `infantiles`, `anuncios`
-- **Premium decades**: `Todas`, `verano`
+- **Premium decades**: `Todas` and all the special editions
 
 ### Audio Files — Current State
 
@@ -103,6 +111,7 @@ Audio is controlled exclusively through `audio-manager.js`. Calling `stopAudio()
 | `main.js` | Entry point; imports everything; registers on `globalThis` |
 | `app-init-functions.js` | App startup, `initializeApp`, session restore |
 | `gameplay-core.js` | Local game loop: `selectPlayers`, `startGame`, `nextPlayerOrEndGame`, `endGame` |
+| `stage.js` | Look of the game: disc states and countdown ring, solution card, results podium, confetti, equalizer |
 | `questions.js` | `setupQuestion`, `checkAnswer`, `updateAttemptsCounter` |
 | `audio-manager.js` | `playAudioSnippet`, `stopAudio` |
 | `online-functions.js` | Online game API calls; `createOnlineGame`, `pollOnlineGameStatus` |
@@ -145,9 +154,13 @@ All API calls in `payment-functions.js` use relative paths (`/api/...`).
 
 **Future:** compras por categoría individual a €1,99 (anuncios, peliculas, etc.) — ver memory `plan_category_purchases.md`.
 
+### Visual Design
+
+Same "TV set" look as the TikTok live game. Palette (CSS variables in `style.css`): `--noche`, `--telon`, `--foco` (yellow, main action), `--fucsia`, `--cian` (correct), `--papel`, `--tinta`. Fonts: Titan One for headings (`--rotulo`), Outfit for text. Menu and answer options use the `.option` / `.answer-btn` card with a `.key` badge. Dark text on yellow, cyan and fuchsia.
+
 ### Service Worker
 
-Cache name is `adivina-cancion-v1.3.3` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
+Cache name is `adivina-cancion-v1.4.0` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
 
 ### Admin Stats
 

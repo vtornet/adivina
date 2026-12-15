@@ -47,8 +47,6 @@ export function showPremiumModal(message, categoryKey) {
     buyBtn = document.createElement("button");
     buyBtn.id = "premium-buy-btn";
     buyBtn.className = "btn";
-    buyBtn.style.marginTop = "15px";
-    buyBtn.style.background = "linear-gradient(45deg, #6772E5, #5469D4)";
     modal.querySelector(".modal-content").insertBefore(buyBtn, modal.querySelector(".secondary"));
   }
 

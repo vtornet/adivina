@@ -1,4 +1,4 @@
-export const APP_VERSION = "v1.3.1 (Fixed)";
+export const APP_VERSION = "v1.4.0";
 export const CANONICAL_PROD_ORIGIN = "https://adivinalacancion.app";
 export const NOTIFICATIONS_STORAGE_KEY = "localNotifications";
 export const NOTIFICATIONS_PROMPTED_KEY = "inviteNotificationsPrompted";

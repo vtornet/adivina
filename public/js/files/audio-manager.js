@@ -1,4 +1,12 @@
 import { logger } from "./logger.js";
+import { setDiscState } from "./stage.js";
+
+const SNIPPET_SECONDS = { 3: 4, 2: 6, 1: 10 };
+
+/** Segundos que suenan en el intento actual. */
+export function snippetSeconds() {
+  return SNIPPET_SECONDS[globalThis.gameState.attempts];
+}
 
 /**
  * Reproduce un fragmento de audio de la canción actual.
@@ -14,13 +22,17 @@ export function stopAudio() {
     globalThis.audioPlayer.pause();
     globalThis.audioPlayer.currentTime = 0;
   }
+  // Si se corta a medias (al cambiar de app, por ejemplo), se puede volver a escuchar
+  if (document.body.classList.contains("music-on")) {
+    globalThis.gameState.hasPlayed = false;
+    setDiscState("ready", snippetSeconds());
+  }
 }
 
 export function playAudioSnippet() {
   if (globalThis.gameState.hasPlayed) return;
 
-  const durations = { 3: 4.0, 2: 6.0, 1: 10.0 };
-  const durationSecs = durations[globalThis.gameState.attempts];
+  const durationSecs = snippetSeconds();
   const currentPlayer = globalThis.gameState.players[globalThis.gameState.currentPlayerIndex];
   const currentQuestion = currentPlayer.questions[currentPlayer.questionsAnswered];
 
@@ -33,10 +45,6 @@ export function playAudioSnippet() {
     fileName = fileName.replace("Actual/", "actual/");
   }
 
-  const playBtn = document.getElementById("play-song-btn");
-  playBtn.innerText = "🎵";
-  playBtn.disabled = true;
-  playBtn.classList.add("is-playing");
   globalThis.gameState.hasPlayed = true;
 
   let audioSrc = fileName.startsWith("/") ? fileName : `/audio/${fileName}`;
@@ -50,12 +58,14 @@ export function playAudioSnippet() {
     globalThis.audioPlayer.removeEventListener("timeupdate", globalThis.activeTimeUpdateListener);
   globalThis.audioPlayer.currentTime = 0;
 
+  setDiscState("playing", durationSecs);
+
   const stopAudioListener = () => {
-    if (globalThis.audioPlayer.currentTime >= durationSecs) {
+    // Los clips duran 10 s justos: en el último intento puede acabarse el archivo antes de llegar
+    if (globalThis.audioPlayer.currentTime >= durationSecs || globalThis.audioPlayer.ended) {
       globalThis.audioPlayer.pause();
       globalThis.audioPlayer.currentTime = 0;
-      playBtn.innerText = "▶";
-      playBtn.classList.remove("is-playing");
+      setDiscState("played");
       globalThis.audioPlayer.removeEventListener("timeupdate", stopAudioListener);
       globalThis.activeTimeUpdateListener = null;
     }
@@ -68,9 +78,7 @@ export function playAudioSnippet() {
     if (e.name === "AbortError") return;
 
     logger.warn("Audio no disponible, saltando canción:", audioSrc);
-    playBtn.disabled = false;
-    playBtn.innerText = "▶";
-    playBtn.classList.remove("is-playing");
+    setDiscState("ready", durationSecs);
     globalThis.gameState.hasPlayed = false;
 
     const gs = globalThis.gameState;

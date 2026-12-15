@@ -46,6 +46,9 @@ export async function createOnlineGame() {
 
     if (response.ok) {
       currentOnlineGameCode = result.code;
+      currentOnlineSongs = songsArray;
+      currentOnlineEmail = playerData.email;
+      currentOnlinePlayerName = playerData.playerName;
       isOnlineMode = true;
 
       localStorage.setItem(

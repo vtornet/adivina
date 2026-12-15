@@ -143,6 +143,7 @@ import {
   showOnlineMenu,
 } from "./files/navigation-functions.js";
 import { playAudioSnippet, stopAudio } from "./files/audio-manager.js";
+import { startEqualizer } from "./files/stage.js";
 import {
   selectPlayers,
   startGame,
@@ -150,6 +151,7 @@ import {
   continueToNextPlayerTurn,
   endGame,
   startSummerSongsGame,
+  startSpecialGame,
 } from "./files/gameplay-core.js";
 import { setupQuestion, updateAttemptsCounter, checkAnswer } from "./files/questions.js";
 import {
@@ -222,6 +224,7 @@ globalThis.nextPlayerOrEndGame = nextPlayerOrEndGame;
 globalThis.continueToNextPlayerTurn = continueToNextPlayerTurn;
 globalThis.endGame = endGame;
 globalThis.startSummerSongsGame = startSummerSongsGame;
+globalThis.startSpecialGame = startSpecialGame;
 globalThis.playAudioSnippet = playAudioSnippet;
 
 // Historial de canciones
@@ -325,6 +328,7 @@ Object.assign(globalThis, {
 
 // Inicialización
 globalThis.onload = initializeApp;
+startEqualizer();
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopAudio();

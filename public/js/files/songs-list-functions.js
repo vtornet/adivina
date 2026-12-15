@@ -35,15 +35,10 @@ export async function showSongsListCategorySelection() {
     if (decadeCategorySongs) {
       const decadeHeader = document.createElement("h3");
       decadeHeader.textContent = getDecadeLabel(decadeId);
-      decadeHeader.style.color = "var(--secondary-color)";
-      decadeHeader.style.marginTop = "20px";
-      decadeHeader.style.marginBottom = "10px";
       container.appendChild(decadeHeader);
 
       const categoryButtonsForDecadeDiv = document.createElement("div");
-      categoryButtonsForDecadeDiv.style.display = "grid";
-      categoryButtonsForDecadeDiv.style.gridTemplateColumns = "1fr 1fr";
-      categoryButtonsForDecadeDiv.style.gap = "10px";
+      categoryButtonsForDecadeDiv.className = "list-grid";
       container.appendChild(categoryButtonsForDecadeDiv);
 
       ["espanol", "ingles"].forEach((categoryId) => {
@@ -51,13 +46,27 @@ export async function showSongsListCategorySelection() {
         if (Array.isArray(songsArray) && songsArray.length > 0) {
           const button = document.createElement("button");
           button.className = "category-btn";
-          button.innerText = getCategoryLabel(categoryId);
+          button.innerText = categoryId === "espanol" ? "En español" : "En inglés";
           button.onclick = () => displaySongsForCategory(decadeId, categoryId);
           categoryButtonsForDecadeDiv.appendChild(button);
         }
       });
     }
   });
+
+  const specialsHeader = document.createElement("h3");
+  specialsHeader.textContent = getDecadeLabel("especiales");
+  const specialsGrid = document.createElement("div");
+  specialsGrid.className = "list-grid";
+  globalThis.EDICIONES_ESPECIALES.forEach((edition) => {
+    const button = document.createElement("button");
+    button.className = "category-btn";
+    button.classList.toggle("locked", !hasPremiumAccess());
+    button.textContent = getDecadeLabel(edition);
+    button.onclick = () => displaySongsForCategory(edition, "consolidated");
+    specialsGrid.appendChild(button);
+  });
+  container.append(specialsHeader, specialsGrid);
 }
 
 /**
@@ -71,24 +80,11 @@ export async function displaySongsForCategory(decadeId, categoryId) {
   try {
     if (isPremiumSelection(decadeId, categoryId) && !hasPremiumAccess()) {
       // INDICACIÓN PRECISA: Usamos 'categoryId' que es la variable disponible en esta función
-      showPremiumModal("Esta categoría es Premium. Desbloquéala para ver el listado de canciones.", categoryId);
+      showPremiumModal("Esta lista es contenido premium. Desbloquéala para ver sus canciones.");
       return;
     }
-    if (globalThis.gameState.selectedDecade === "Todas") {
-      const mergedPool = globalThis.configuracionCanciones?.["Todas"]?.[globalThis.gameState.category];
-
-      if (!Array.isArray(mergedPool) || mergedPool.length < 4) {
-        logger.error(`Pool no válido para Todas - ${globalThis.gameState.category}`);
-        showAppAlert("Error interno al preparar la pregunta. Vuelve a empezar.");
-        showScreen("category-screen");
-        return;
-      }
-
-      allSongsPool = mergedPool;
-    } else {
-      await globalThis.loadSongsForDecadeAndCategory(decadeId, categoryId);
-      songsToDisplay = globalThis.configuracionCanciones[decadeId][categoryId];
-    }
+    await globalThis.loadSongsForDecadeAndCategory(decadeId, categoryId);
+    songsToDisplay = globalThis.configuracionCanciones[decadeId][categoryId];
   } catch (error) {
     showAppAlert(
       `No se pudo cargar la lista de canciones para ${getDecadeLabel(decadeId)} - ${getCategoryLabel(categoryId)}.`,
@@ -102,7 +98,10 @@ export async function displaySongsForCategory(decadeId, categoryId) {
   const songsListCategoryTitle = document.getElementById("songs-list-category-title");
 
   songsListContainer.innerHTML = "";
-  songsListCategoryTitle.textContent = `Canciones de ${getDecadeLabel(decadeId)} - ${getCategoryLabel(categoryId)}`;
+  songsListCategoryTitle.textContent =
+    categoryId === "consolidated"
+      ? getDecadeLabel(decadeId)
+      : `${getCategoryLabel(categoryId)} · ${getDecadeLabel(decadeId)}`;
 
   if (!songsToDisplay || songsToDisplay.length === 0) {
     songsListContainer.innerHTML = "<p>No hay canciones en esta categoría para la década seleccionada.</p>";
@@ -119,7 +118,7 @@ export async function displaySongsForCategory(decadeId, categoryId) {
 
   sortedSongs.forEach((song) => {
     const primaryName = (parseDisplay(song.display).artist || parseDisplay(song.display).title || "Sin Nombre").trim();
-    const firstChar = primaryName.charAt(0).toUpperCase();
+    const firstChar = primaryName.normalize("NFD").charAt(0).toUpperCase(); // sin tilde: Álex va en la A
     if (!groupedSongs[firstChar]) {
       groupedSongs[firstChar] = [];
     }
@@ -142,12 +141,7 @@ export async function displaySongsForCategory(decadeId, categoryId) {
     const letterHeader = document.createElement("h3");
     letterHeader.id = `letter-${letter}`;
     letterHeader.textContent = letter;
-    letterHeader.style.marginTop = "30px";
-    letterHeader.style.marginBottom = "15px";
-    letterHeader.style.color = "var(--warning-color)";
-    letterHeader.style.borderBottom = "1px solid var(--warning-color)";
-    letterHeader.style.paddingBottom = "5px";
-    letterHeader.style.textAlign = "left";
+    letterHeader.className = "letter-header";
     songsListContainer.appendChild(letterHeader);
 
     groupedSongs[letter].forEach((song) => {
@@ -163,20 +157,10 @@ export async function displaySongsForCategory(decadeId, categoryId) {
         const listenBtn = document.createElement("button");
         listenBtn.className = "btn small-listen-btn";
 
-        let icon = "▶";
-        let bgColor = "#FF0000";
-        let shadowColor = "#FF0000";
-
-        if (song.platform === "spotify") {
-          icon = "🎧";
-          bgColor = "#1DB954";
-          shadowColor = "#1DB954";
-        }
-
-        listenBtn.innerHTML = icon;
+        const icon = song.platform === "spotify" ? "🎧" : "▶";
+        listenBtn.textContent = icon;
         listenBtn.onclick = () => globalThis.open(song.listenUrl, "_blank");
-        listenBtn.style.backgroundImage = `linear-gradient(45deg, ${bgColor}, ${shadowColor})`;
-        listenBtn.style.boxShadow = `0 0 5px ${shadowColor}`;
+        listenBtn.setAttribute("aria-label", `Escuchar ${song.display}`);
 
         songDiv.appendChild(listenBtn);
       } else {

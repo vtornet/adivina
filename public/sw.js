@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adivina-cancion-v1.3.3';
+const CACHE_NAME = 'adivina-cancion-v1.4.0';
 const PRECACHE_URLS = [
   './',
   'index.html',
@@ -11,7 +11,10 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then(cache =>
+      // 'reload': que no se cuele una copia antigua de la caché HTTP (los estáticos llevan max-age de 1 día)
+      cache.addAll(PRECACHE_URLS.map(url => new Request(url, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });
@@ -68,7 +71,8 @@ self.addEventListener('fetch', event => {
         caches.match(event.request).then(cachedResponse => {
             if (cachedResponse) return cachedResponse;
 
-            return fetch(event.request).then(response => {
+            const mismoOrigen = requestUrl.origin === self.location.origin;
+            return fetch(event.request, mismoOrigen ? { cache: 'reload' } : {}).then(response => {
                 if (!response || response.status !== 200) return response;
                 const clone = response.clone();
                 caches.open(CACHE_NAME).then(cache => {

@@ -10,6 +10,8 @@ import { shareGameResultHandler } from "./share-functions.js";
 import { playAudioSnippet } from "./audio-manager.js";
 import { setupQuestion, updateAttemptsCounter, checkAnswer } from "./questions.js";
 import { showHeadphonesTip } from "./helpers.js";
+import { getDecadeLabel } from "./app-info-functions.js";
+import { renderResults } from "./stage.js";
 
 
 /**
@@ -47,11 +49,13 @@ export function selectPlayers(numPlayers) {
 }
 
 /**
- * Inicia el modo "Canciones del Verano".
+ * Inicia una edición especial (Rock, Eurovisión, Canciones del Verano...).
+ * @param {string} edition - Identificador de EDICIONES_ESPECIALES (songs-loader.js).
  */
-export async function startSummerSongsGame() {
+export async function startSpecialGame(edition) {
+  const label = getDecadeLabel(edition);
   if (!hasPremiumAccess()) {
-    showPremiumModal("Contenido premium. Próximamente disponible mediante desbloqueo.");
+    showPremiumModal(`«${label}» es contenido premium. Desbloquéalo todo con un único pago.`);
     return;
   }
   if (!globalThis.currentUser || !globalThis.currentUser.playerName) {
@@ -60,43 +64,26 @@ export async function startSummerSongsGame() {
     return;
   }
 
-  // Limpiar el estado anterior del juego y establecer el modo de verano
-  globalThis.gameState = {}; // Limpiar completamente el gameState para el nuevo modo
   globalThis.isOnlineMode = false;
   globalThis.isElderlyMode = false;
-  globalThis.isSummerSongsMode = true; // Establecer esto a TRUE para que la lógica de retorno y fin de juego lo reconozca
+  globalThis.isSummerSongsMode = true; // marca todas las ediciones especiales, no solo la de verano
+  globalThis.gameState = { selectedDecade: edition, category: "consolidated" };
 
-  globalThis.gameState.selectedDecade = "verano"; // Década especial para el verano
-  globalThis.gameState.category = "consolidated"; // Categoría 'consolidated' para el verano
-
-  // Aquí precargamos las canciones y hacemos la validación ANTES de ir a la selección de jugadores.
-  // Esto asegura que solo permitimos continuar si hay suficientes canciones para este modo.
-  try {
-    await globalThis.loadSongsForDecadeAndCategory(globalThis.gameState.selectedDecade, globalThis.gameState.category);
-    const allSongsToChooseFrom =
-      globalThis.configuracionCanciones[globalThis.gameState.selectedDecade][globalThis.gameState.category];
-
-    // Para este modo, asumiremos que se necesitan al menos 10 canciones en total para poder jugar
-    // con un mínimo de 1 jugador y que tenga al menos 10 preguntas.
-    const minimumSongsRequired = 10; // Mínimo de canciones para empezar una partida de 1 jugador
-
-    if (!allSongsToChooseFrom || allSongsToChooseFrom.length < minimumSongsRequired) {
-      showAppAlert(
-        `No hay suficientes canciones en el modo "Canciones del Verano". Necesitas al menos ${minimumSongsRequired} canciones para jugar.`,
-      );
-      showScreen("decade-selection-screen"); // Volver si no hay suficientes
-      return;
-    }
-
-    logger.debug(`Canciones de verano precargadas: ${allSongsToChooseFrom.length} canciones disponibles.`);
-
-    // Si hay suficientes canciones, pasamos a la pantalla de selección de jugadores.
-    showScreen("player-selection-screen");
-  } catch (error) {
-    logger.error('Error al precargar canciones para el modo "Canciones del Verano"', error);
-    showAppAlert('Error al cargar las canciones para el modo "Canciones del Verano". Intenta de nuevo más tarde.');
-    showScreen("decade-selection-screen"); // Volver a la selección de década
+  await globalThis.loadSongsForDecadeAndCategory(edition, "consolidated");
+  const songs = globalThis.configuracionCanciones[edition]?.consolidated;
+  if (!songs || songs.length < 10) {
+    logger.error(`No se pudo cargar la edición especial ${edition}`);
+    showAppAlert(`No se han podido cargar las canciones de «${label}». Comprueba tu conexión e inténtalo de nuevo.`);
+    globalThis.isSummerSongsMode = false;
+    globalThis.gameState = { selectedDecade: "especiales" };
+    return;
   }
+
+  showScreen("player-selection-screen");
+}
+
+export function startSummerSongsGame() {
+  return startSpecialGame("verano");
 }
 
 /**
@@ -155,7 +142,9 @@ export function startGame() {
   let played = userEmail ? getRecentSongs(userEmail, decade, category) : new Set();
   let availableSongs = allSongsToChooseFrom.filter((song) => !played.has(song.file));
 
-  if (availableSongs.length < globalThis.gameState.totalQuestionsPerPlayer) {
+  // Cada jugador recibe canciones distintas: tienen que llegar para todos
+  const songsNeeded = globalThis.gameState.totalQuestionsPerPlayer * globalThis.gameState.players.length;
+  if (availableSongs.length < songsNeeded) {
     if (userEmail) resetSongHistory(userEmail, decade, category);
     availableSongs = [...allSongsToChooseFrom];
   }
@@ -222,21 +211,10 @@ export function endGame() {
     return;
   }
 
-  const finalScoresContainer = document.getElementById("final-scores");
-  finalScoresContainer.innerHTML = "<h3>Puntuaciones Finales</h3>";
-  const winnerDisplay = document.getElementById("winner-display");
-
   const sortedPlayers = [...globalThis.gameState.players].sort((a, b) => b.score - a.score);
 
   if (globalThis.gameState.players.length === 1) {
     const player = globalThis.gameState.players[0];
-    winnerDisplay.textContent = `${player.name} has conseguido ${player.score} puntos.`;
-    winnerDisplay.style.animation = "none";
-    winnerDisplay.style.textShadow = "none";
-    winnerDisplay.style.color = "var(--light-text-color)";
-    winnerDisplay.style.border = "none";
-    winnerDisplay.style.fontSize = "1.8rem";
-
     if (
       globalThis.currentUser &&
       globalThis.currentUser.email &&
@@ -251,28 +229,8 @@ export function endGame() {
       );
     }
   } else {
-    let winnerName = "Empate";
-    if (sortedPlayers.length > 0) {
-      const topScore = sortedPlayers[0].score;
-      const winners = sortedPlayers.filter((player) => player.score === topScore);
-
-      if (winners.length > 1) {
-        const winnerNames = winners.map((winner) => winner.name).join(" y ");
-        winnerDisplay.textContent = `¡Hay un EMPATE! Los GANADORES son ${winnerNames} con ${topScore} puntos!`;
-      } else {
-        winnerDisplay.textContent = `¡El GANADOR es ${sortedPlayers[0].name} con ${sortedPlayers[0].score} puntos!`;
-        winnerName = sortedPlayers[0].name;
-      }
-    } else {
-      winnerDisplay.textContent = "No hay ganador en esta partida.";
-      winnerName = "Nadie";
-    }
-    winnerDisplay.style.animation = "neonGlow 1.5s ease-in-out infinite alternate";
-    winnerDisplay.style.textShadow = "0 0 8px var(--secondary-color), 0 0 15px var(--secondary-color)";
-    winnerDisplay.style.color = "var(--secondary-color)";
-    winnerDisplay.style.borderBottom = "2px solid var(--secondary-color)";
-    winnerDisplay.style.borderTop = "2px solid var(--secondary-color)";
-    winnerDisplay.style.fontSize = "2.5rem";
+    const isTie = sortedPlayers[0].score === sortedPlayers[1].score;
+    const winnerName = isTie ? "Empate" : sortedPlayers[0].name;
 
     if (
       globalThis.currentUser &&
@@ -308,10 +266,7 @@ export function endGame() {
     }
   }
 
-  sortedPlayers.forEach((player, index) => {
-    const medal = globalThis.gameState.players.length > 1 ? { 0: "🥇", 1: "🥈", 2: "🥉" }[index] || "" : "";
-    finalScoresContainer.innerHTML += `<p>${medal} ${player.name}: <strong>${player.score} puntos</strong></p>`;
-  });
+  renderResults(sortedPlayers, globalThis.gameState.totalQuestionsPerPlayer * 3);
 
   // Recopilar todas las canciones jugadas en esta partida
   let allPlayedSongsInThisGame = [];
@@ -342,9 +297,7 @@ export function endGame() {
       globalThis.elderlyPlayerCount = 1;
       showScreen("elderly-mode-intro-screen");
     } else if (globalThis.isSummerSongsMode) {
-      globalThis.isSummerSongsMode = false;
-      globalThis.gameState = {};
-      startSummerSongsGame();
+      startSpecialGame(replayDecade);
     } else if (globalThis.isOnlineMode) {
       globalThis.isOnlineMode = false;
       globalThis.currentOnlineGameCode = null;

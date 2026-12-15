@@ -107,7 +107,7 @@ export function renderUserTotalScores() {
     return;
   }
 
-  const decadesInOrder = DECADES_WITH_SPECIALS;
+  const decadesInOrder = [...DECADES_WITH_SPECIALS, ...globalThis.EDICIONES_ESPECIALES];
   let hasScoresToDisplay = false;
 
   decadesInOrder.forEach((decadeId) => {
@@ -126,10 +126,10 @@ export function renderUserTotalScores() {
       );
 
       sortedCategoriesInDecade.forEach(([categoryId, score]) => {
-        const categoryNameDisplay = getCategoryLabel(categoryId);
+        const categoryNameDisplay = categoryId === "consolidated" ? "Total" : getCategoryLabel(categoryId);
         const p = document.createElement("p");
         p.className = "score-item";
-        p.innerHTML = `• ${categoryNameDisplay}: <strong>${score} puntos</strong>`;
+        p.innerHTML = `${categoryNameDisplay}: <strong>${score} puntos</strong>`;
         categoryScoresList.appendChild(p);
       });
     }
@@ -178,12 +178,6 @@ export function renderDuelHistory() {
 
     const duelSummaryDiv = document.createElement("div");
     duelSummaryDiv.className = "duel-summary-card";
-    duelSummaryDiv.style.background = "rgba(0, 0, 0, 0.2)";
-    duelSummaryDiv.style.padding = "10px";
-    duelSummaryDiv.style.borderRadius = "8px";
-    duelSummaryDiv.style.marginBottom = "15px";
-    duelSummaryDiv.style.border = "1px solid var(--primary-color)";
-
     duelSummaryDiv.innerHTML = `
             <p style="font-size: 1.1rem; font-weight: bold; color: var(--secondary-color); margin-bottom: 5px;">${p1Name} vs ${p2Name}</p>
             <p style="font-size: 0.95rem;">${p1Name}: <strong>${duelWins[p1Name]} victorias</strong> | ${p2Name}: <strong>${duelWins[p2Name]} victorias</strong></p>

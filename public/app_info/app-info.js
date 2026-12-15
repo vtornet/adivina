@@ -8,7 +8,15 @@ export const appInfo = {
     "Actual": "Década Actual",
     "Todas": "Todas las Décadas",
     "elderly": "Modo Fácil",
-    "especiales": "Especiales"
+    "especiales": "Ediciones Especiales",
+    "verano": "Canciones del Verano",
+    "exitos": "Grandes Éxitos",
+    "numerosuno": "Números Uno en Español",
+    "rock": "Rock",
+    "eurovision": "Eurovisión",
+    "ot": "Operación Triunfo",
+    "disney": "Disney",
+    "navidad": "Navidad"
   },
   categoryNames: {
     "espanol": "Canciones en Español",
@@ -23,7 +31,9 @@ export const appInfo = {
   },
   premium: {
     premiumCategories: new Set(["peliculas", "series", "tv", "infantiles", "anuncios"]),
-    premiumDecades: new Set(["Todas", "verano"])
+    premiumDecades: new Set([
+      "Todas", "verano", "exitos", "numerosuno", "rock", "eurovision", "ot", "disney", "navidad"
+    ])
   }
 };
 

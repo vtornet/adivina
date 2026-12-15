@@ -125,12 +125,12 @@ export async function invitePlayerByName() {
   }
 
   // Import functions needed from other modules
-  const { isPremiumSelection } = await import("./premium-functions.js");
+  const { isPremiumSelection, hasPremiumAccess } = await import("./premium-functions.js");
   const { showPremiumModal } = await import("./premium-functions.js");
   const { getSongsForOnlineMatch } = await import("./online-functions.js");
   const { startOnlineGame } = await import("./online-functions.js");
 
-  if (isPremiumSelection(decade, category) && !globalThis.hasPremiumAccess?.()) {
+  if (isPremiumSelection(decade, category) && !hasPremiumAccess()) {
     showPremiumModal("Esta categoría es Premium. Desbloquéala para invitar a tus amigos.", category);
     return;
   }

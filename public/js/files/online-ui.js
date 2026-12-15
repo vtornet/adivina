@@ -1,6 +1,7 @@
 // online-ui.js - UI de juego online
 import { logger } from "./logger.js";
 import { showAppAlert } from "./modal-functions.js";
+import { renderResults } from "./stage.js";
 
 export async function loadPlayerOnlineGames() {
   const rawData = localStorage.getItem("userData");
@@ -293,48 +294,8 @@ export async function continueOnlineGame(code, playerName, email) {
 }
 
 export async function showOnlineResults(gameData) {
-  const finalScoresContainer = document.getElementById("final-scores");
-  finalScoresContainer.innerHTML = "<h3>Resultados de la Partida Online</h3>";
-
   const sortedPlayers = [...gameData.players].sort((a, b) => b.score - a.score);
-  const winnerDisplay = document.getElementById("winner-display");
-
-  let winnerName = "Empate";
-  if (sortedPlayers.length > 0) {
-    const topScore = sortedPlayers[0].score;
-    const winners = sortedPlayers.filter((player) => player.score === topScore);
-
-    if (winners.length > 1) {
-      const winnerNames = winners.map((winner) => winner.name).join(" y ");
-      winnerDisplay.textContent = `¡Hay un EMPATE! Los GANADORES son ${winnerNames} con ${topScore} puntos!`;
-    } else {
-      winnerDisplay.textContent = `¡El GANADOR es ${sortedPlayers[0].name} con ${sortedPlayers[0].score} puntos!`;
-      winnerName = sortedPlayers[0].name;
-    }
-  } else {
-    winnerDisplay.textContent = "No hay ganador en esta partida.";
-    winnerName = "Nadie";
-  }
-
-  winnerDisplay.style.animation = "neonGlow 1.5s ease-in-out infinite alternate";
-  winnerDisplay.style.textShadow = "0 0 8px var(--secondary-color), 0 0 15px var(--secondary-color)";
-  winnerDisplay.style.color = "var(--secondary-color)";
-  winnerDisplay.style.borderBottom = "2px solid var(--secondary-color)";
-  winnerDisplay.style.borderTop = "2px solid var(--secondary-color)";
-  winnerDisplay.style.fontSize = "2.5rem";
-
-  const topScore = sortedPlayers[0]?.score ?? null;
-  const hasTieForFirst = sortedPlayers.filter((player) => player.score === topScore).length > 1;
-
-  sortedPlayers.forEach((player, index) => {
-    let medal = "";
-    if (hasTieForFirst && player.score === topScore) {
-      medal = "🥇";
-    } else {
-      medal = { 0: "🥇", 1: "🥈", 2: "🥉" }[index] || "";
-    }
-    finalScoresContainer.innerHTML += `<p>${medal} ${player.name}: <strong>${player.score} puntos</strong></p>`;
-  });
+  renderResults(sortedPlayers, 30);
 
   document.getElementById("play-again-btn").onclick = () => {
     globalThis.currentOnlineGameCode = null;

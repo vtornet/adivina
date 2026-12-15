@@ -2,9 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Adivina la Canción</title>
-    <meta name="theme-color" content="#3b1b52" />
+    <meta name="theme-color" content="#160d38" />
     <meta name="color-scheme" content="dark" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="img/adivina.png" type="image/png" />
@@ -12,24 +12,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Titan+One&display=swap"
       rel="stylesheet"
     />
 
     <link rel="stylesheet" href="css/style.css" />
+    <script>
+      // Al publicar una versión nueva, el navegador puede mezclar archivos viejos y nuevos en la primera visita.
+      // Cuando el service worker nuevo toma el control, se recarga una vez y queda todo al día.
+      if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+      }
+    </script>
   </head>
   <body>
+    <div id="equalizer" aria-hidden="true"></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
     <button class="hamburger-btn" type="button" onclick="toggleHamburgerMenu()" aria-label="Abrir menú">☰</button>
     <div id="home-screen" class="screen active">
-      <img src="img/adivina.png" alt="Logotipo de Adivina la Canción" class="logo" />
-      <button class="btn" onclick="startApp('user')">Jugar</button>
-
-      <p
-        id="app-version"
-        style="position: absolute; bottom: 10px; right: 15px; font-size: 0.8rem; opacity: 0.5; color: white"
-      >
-        v.0.0
-      </p>
+      <h1 class="wordmark">Adivina <span>la canción</span></h1>
+      <div class="disc disc-home" aria-hidden="true">
+        <div class="vinyl"></div>
+        <span class="disc-label">♪</span>
+      </div>
+      <p class="lead">Suena un fragmento.<br />¿Sabes qué canción es?</p>
+      <button class="btn btn-big" onclick="startApp('user')">Jugar</button>
+      <p id="app-version">v.0.0</p>
     </div>
 
     <div id="login-screen" class="screen">
@@ -71,7 +79,7 @@
       <h2>Verifica tu Cuenta</h2>
       <p style="text-align: center; margin-bottom: 20px">
         Hemos enviado un código a: <br />
-        <strong id="verify-email-display" style="color: var(--secondary-color)"></strong>
+        <strong id="verify-email-display"></strong>
       </p>
 
       <input
@@ -100,15 +108,17 @@
         🔔
         <span id="notification-badge" class="notification-badge hidden">0</span>
       </button>
-      <h2>Selecciona una década</h2>
-      <div id="decade-buttons" class="button-container"></div>
+      <h1 class="wordmark wordmark-small">Adivina <span>la canción</span></h1>
+      <p class="subtitle">¿De qué época?</p>
+      <div id="decade-buttons" class="options"></div>
 
-      <button class="btn tertiary" onclick="showOnlineMenu()" style="margin-top: 20px">🌍 Jugar Online</button>
+      <button class="btn tertiary" onclick="showOnlineMenu()">🌍 Jugar online</button>
     </div>
 
     <div id="category-screen" class="screen">
-      <h2 id="category-screen-title">Elige una Categoría (<span id="selected-decade-display"></span>)</h2>
-      <div id="category-buttons"></div>
+      <h2 id="category-screen-title"></h2>
+      <p id="category-screen-subtitle" class="subtitle"></p>
+      <div id="category-buttons" class="options options-list"></div>
     </div>
 
     <div id="online-mode-screen" class="screen">
@@ -242,14 +252,14 @@
     </div>
 
     <div id="player-selection-screen" class="screen">
-      <h2>Introduce el número de jugadores</h2>
+      <h2>¿Cuántos jugáis?</h2>
       <div class="player-selection-grid">
-        <button class="player-btn" onclick="selectPlayers(1)">1 Jugador</button>
-        <button class="player-btn" onclick="selectPlayers(2)">2 Jugadores</button>
-        <button class="player-btn" onclick="selectPlayers(3)">3 Jugadores</button>
-        <button class="player-btn" onclick="selectPlayers(4)">4 Jugadores</button>
-        <button class="player-btn" onclick="selectPlayers(5)">5 Jugadores</button>
-        <button class="player-btn" onclick="selectPlayers(6)">6 Jugadores</button>
+        <button class="player-btn" onclick="selectPlayers(1)"><b>1</b>jugador</button>
+        <button class="player-btn" onclick="selectPlayers(2)"><b>2</b>jugadores</button>
+        <button class="player-btn" onclick="selectPlayers(3)"><b>3</b>jugadores</button>
+        <button class="player-btn" onclick="selectPlayers(4)"><b>4</b>jugadores</button>
+        <button class="player-btn" onclick="selectPlayers(5)"><b>5</b>jugadores</button>
+        <button class="player-btn" onclick="selectPlayers(6)"><b>6</b>jugadores</button>
       </div>
       <button class="btn secondary" onclick="confirmReturnToMenu()" style="margin-top: 20px">Menú Principal</button>
     </div>
@@ -267,42 +277,55 @@
       <h2>Turno Terminado</h2>
       <p
         id="current-player-score-summary"
-        style="font-size: 1.3rem; margin-bottom: 20px; color: var(--warning-color)"
       ></p>
-      <h3 id="next-player-prompt" style="color: var(--secondary-color); margin-bottom: 30px"></h3>
+      <h3 id="next-player-prompt"></h3>
       <button class="btn" onclick="continueToNextPlayerTurn()">Comenzar</button>
     </div>
 
     <div id="game-screen" class="screen">
-      <div id="game-info" style="margin-bottom: 15px">
-        <strong>Turno de:</strong> <span id="player-name-display"></span>
+      <div class="game-top">
+        <div id="category-display"></div>
+        <div id="question-counter"></div>
+      </div>
+      <div class="game-header">
+        <div class="stat">
+          <small>Turno de</small>
+          <span id="player-name-display"></span>
+        </div>
+        <div class="stat stat-center">
+          <small>Intentos</small>
+          <span id="attempts-counter" role="img"><i></i><i></i><i></i></span>
+        </div>
+        <div class="stat stat-right">
+          <small>Puntos</small>
+          <span id="points-display">0</span>
+        </div>
       </div>
 
-      <div class="game-header">
-        <div class="game-info">
-          <div id="category-display"></div>
-          <div id="question-counter"></div>
-        </div>
-        <div class="game-score">
-          <span id="attempts-counter" class="attempts-counter"></span>
-          <div id="points-display"></div>
-        </div>
+      <button id="play-song-btn" class="disc" type="button" aria-label="Escuchar la canción">
+        <span class="vinyl"></span>
+        <svg viewBox="0 0 392 392" aria-hidden="true">
+          <circle class="ring-track" cx="196" cy="196" r="184"></circle>
+          <circle id="disc-ring" class="ring" cx="196" cy="196" r="184"></circle>
+        </svg>
+        <span id="disc-label" class="disc-label">▶</span>
+      </button>
+      <div class="game-message" aria-live="polite">
+        <p id="disc-hint"></p>
+        <div id="solution" hidden></div>
       </div>
-      <h3 id="player-turn"></h3>
-      <button id="play-song-btn" class="btn">▶</button>
+
       <div id="answer-buttons"></div>
-      <button class="btn secondary" onclick="confirmReturnToMenu()" style="margin-top: 20px">Menú Principal</button>
+      <button class="btn secondary" onclick="confirmReturnToMenu()">Menú Principal</button>
     </div>
     <div id="end-game-screen" class="screen">
       <h2>Partida Terminada</h2>
       <div id="winner-display"></div>
       <div id="final-scores"></div>
-      <div id="final-scores"></div>
 
       <button
         class="btn tertiary"
         id="share-result-btn"
-        style="margin-top: 15px; background-color: #25d366; color: white; border: none"
       >
         📤 Compartir Resultado
       </button>
@@ -387,7 +410,11 @@
             <li>Programas de TV</li>
             <li>Series Infantiles</li>
             <li>Anuncios</li>
-            <li>Modos especiales como “Todas las Décadas” o “Canciones del Verano”</li>
+            <li>Todas las Décadas</li>
+            <li>
+              Ediciones especiales: Grandes Éxitos, Números Uno en Español, Rock, Eurovisión, Operación Triunfo, Disney,
+              Canciones del Verano y Navidad
+            </li>
           </ul>
           <p>El desbloqueo es permanente y amplía la experiencia de juego.</p>
 
@@ -431,7 +458,7 @@
           <p class="modal-section-title">6. Interfaz durante el juego</p>
           <p>Durante la partida dispondrás de:</p>
           <ul>
-            <li>Botón para reproducir el audio.</li>
+            <li>El disco: tócalo para escuchar el fragmento. El aro marca el tiempo que queda.</li>
             <li>Opciones de respuesta claras y accesibles.</li>
             <li>Acceso al menú.</li>
           </ul>
