@@ -772,7 +772,7 @@ app.post("/api/online-games/submit", async (req, res) => {
     const game = await OnlineGame.findOne({ code });
     if (!game) return res.status(404).json({ message: "Partida no encontrada" });
 
-    const player = game.players.find((p) => p.email === email);
+    const player = game.players.find((p) => normEmail(p.email) === normEmail(email));
     if (!player) return res.status(404).json({ message: "Jugador no encontrado" });
 
     player.score = score;
@@ -798,7 +798,8 @@ app.get("/api/online-games/:code", async (req, res) => {
     if (!game) return res.status(404).json({ message: "Partida no encontrada." });
 
     res.status(200).json({
-      finished: game.players.length === 2 && game.finished,
+      // Se mira a los jugadores y no game.finished: si los dos envían a la vez, ese campo puede quedarse en false
+      finished: game.players.length === 2 && game.players.every((p) => p.finished),
       players: game.players,
       decade: game.decade,
       category: game.category,

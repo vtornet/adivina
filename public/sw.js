@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adivina-cancion-v1.4.0';
+const CACHE_NAME = 'adivina-cancion-v1.4.1';
 const PRECACHE_URLS = [
   './',
   'index.html',
@@ -28,6 +28,16 @@ self.addEventListener('activate', event => {
     )
   );
   self.clients.claim();
+});
+
+// Al tocar un aviso se vuelve al juego
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(abiertas =>
+      abiertas.length ? abiertas[0].focus() : self.clients.openWindow('./')
+    )
+  );
 });
 
 self.addEventListener('fetch', event => {

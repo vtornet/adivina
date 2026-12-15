@@ -358,10 +358,9 @@ export function pollOnlineGameStatus() {
   _pollInterval = setInterval(async () => {
     try {
       if (!currentOnlineGameCode) {
+        // El jugador ha salido de la espera: se deja de consultar sin moverlo de donde esté
         clearInterval(_pollInterval);
         _pollInterval = null;
-        logger.error("No hay código de partida online para consultar");
-        showScreen("online-mode-screen");
         return;
       }
 
@@ -381,9 +380,10 @@ export function pollOnlineGameStatus() {
         const opponent = result.players?.find(
           (p) => p.email?.toLowerCase() !== currentOnlineEmail?.toLowerCase(),
         );
+        // Primero el resultado: si el aviso fallase, el jugador ya lo está viendo
+        showOnlineResults(result);
         const { sendGameFinishedNotification } = await import("./online-notifications.js");
         sendGameFinishedNotification(opponent?.name || "Tu rival");
-        showOnlineResults(result);
       } else {
         updateWaitScreen(result.players);
       }

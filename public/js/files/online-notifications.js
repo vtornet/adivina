@@ -47,12 +47,7 @@ export function showInviteToast(invites) {
     vibrate();
     playInAppSound();
 
-    if (globalThis.Notification && Notification.permission === "granted") {
-      new Notification("Nueva invitación", {
-        body: `${invitingPlayer} te ha invitado a jugar.`,
-        icon: "img/adivina.png",
-      });
-    }
+    showSystemNotification("Nueva invitación", `${invitingPlayer} te ha invitado a jugar.`);
 
     const toast = document.createElement("div");
     toast.className = "invite-toast";
@@ -98,6 +93,31 @@ function playInAppSound() {
   }
 }
 
+/**
+ * Aviso del sistema. Chrome en Android no permite `new Notification()` (lanza un error) y obliga a usar
+ * el service worker. Un aviso que falla nunca debe cortar la partida, así que aquí no se lanza nada.
+ */
+async function showSystemNotification(title, body) {
+  if (!("Notification" in globalThis) || Notification.permission !== "granted") return;
+
+  const options = { body, icon: "img/adivina.png" };
+  try {
+    const notification = new Notification(title, options);
+    notification.onclick = () => {
+      globalThis.focus();
+      globalThis.showScreen?.("pending-games-screen");
+      notification.close();
+    };
+  } catch {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await registration?.showNotification(title, options);
+    } catch (error) {
+      logger.warn("No se pudo mostrar la notificación", error);
+    }
+  }
+}
+
 function vibrate() {
   navigator.vibrate?.([200, 100, 200]);
 }
@@ -107,17 +127,7 @@ export function sendInviteNotification(invitingPlayerName) {
   vibrate();
   playInAppSound();
 
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
-
-  const notification = new Notification("Nueva invitación online", {
-    body: `${invitingPlayerName} te ha invitado a jugar.`,
-    icon: "img/adivina.png",
-  });
-  notification.onclick = () => {
-    globalThis.focus();
-    globalThis.showScreen?.("pending-games-screen");
-    notification.close();
-  };
+  showSystemNotification("Nueva invitación online", `${invitingPlayerName} te ha invitado a jugar.`);
 }
 
 export function sendGameFinishedNotification(opponentName) {
@@ -125,17 +135,7 @@ export function sendGameFinishedNotification(opponentName) {
   vibrate();
   playInAppSound();
 
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
-
-  const notification = new Notification("¡Partida online finalizada!", {
-    body: `${opponentName} ha terminado. ¡Mira el resultado!`,
-    icon: "img/adivina.png",
-  });
-  notification.onclick = () => {
-    globalThis.focus();
-    globalThis.showScreen?.("pending-games-screen");
-    notification.close();
-  };
+  showSystemNotification("¡Partida online finalizada!", `${opponentName} ha terminado. ¡Mira el resultado!`);
 }
 
 export async function clearOnlineGameHistory() {

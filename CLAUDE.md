@@ -160,7 +160,7 @@ Same "TV set" look as the TikTok live game. Palette (CSS variables in `style.css
 
 ### Service Worker
 
-Cache name is `adivina-cancion-v1.4.0` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
+Cache name is `adivina-cancion-v1.4.1` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
 
 ### Admin Stats
 
