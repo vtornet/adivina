@@ -4,7 +4,7 @@ import { showScreen } from "./screen-functions.js";
 import { hasPremiumAccess, showPremiumModal } from "./premium-functions.js";
 import { saveUserScores } from "./user-functions.js";
 import { saveGameResult } from "./game-functions.js";
-import { updateRecentSongsHistory, getRecentSongs, resetSongHistory } from "./songs-history.js";
+import { pickSongs } from "./songs-history.js";
 import { setEndGameNavigationButtons, setOnlineMenuButtonVisibility } from "./navigation-functions.js";
 import { shareGameResultHandler } from "./share-functions.js";
 import { playAudioSnippet } from "./audio-manager.js";
@@ -135,26 +135,12 @@ export function startGame() {
     return;
   }
 
-  const userEmail = globalThis.currentUser?.email;
-  const decade = globalThis.gameState.selectedDecade;
-  const category = globalThis.gameState.category;
-
-  let played = userEmail ? getRecentSongs(userEmail, decade, category) : new Set();
-  let availableSongs = allSongsToChooseFrom.filter((song) => !played.has(song.file));
-
-  // Cada jugador recibe canciones distintas: tienen que llegar para todos
-  const songsNeeded = globalThis.gameState.totalQuestionsPerPlayer * globalThis.gameState.players.length;
-  if (availableSongs.length < songsNeeded) {
-    if (userEmail) resetSongHistory(userEmail, decade, category);
-    availableSongs = [...allSongsToChooseFrom];
-  }
-
-  availableSongs.sort(() => 0.5 - Math.random());
-
-  for (const player of globalThis.gameState.players) {
-    player.questions = availableSongs.slice(0, globalThis.gameState.totalQuestionsPerPlayer);
-    availableSongs = availableSongs.slice(globalThis.gameState.totalQuestionsPerPlayer);
-  }
+  // Cada jugador recibe canciones distintas
+  const { totalQuestionsPerPlayer, players, selectedDecade, category } = globalThis.gameState;
+  const songs = pickSongs(selectedDecade, category, allSongsToChooseFrom, totalQuestionsPerPlayer * players.length);
+  players.forEach((player, i) => {
+    player.questions = songs.slice(i * totalQuestionsPerPlayer, (i + 1) * totalQuestionsPerPlayer);
+  });
 
   globalThis.gameState.currentPlayerIndex = 0;
   setupQuestion(nextPlayerOrEndGame);
@@ -267,22 +253,6 @@ export function endGame() {
   }
 
   renderResults(sortedPlayers, globalThis.gameState.totalQuestionsPerPlayer * 3);
-
-  // Recopilar todas las canciones jugadas en esta partida
-  let allPlayedSongsInThisGame = [];
-  globalThis.gameState.players.forEach((player) => {
-    allPlayedSongsInThisGame = allPlayedSongsInThisGame.concat(player.questions);
-  });
-
-  // Actualizar el historial de canciones recientes
-  if (globalThis.currentUser && globalThis.currentUser.email) {
-    updateRecentSongsHistory(
-      globalThis.currentUser.email,
-      globalThis.gameState.selectedDecade,
-      globalThis.gameState.category,
-      allPlayedSongsInThisGame,
-    );
-  }
 
   // Capturar década y categoría ahora, antes de que nada pueda modificarlas
   const replayDecade = globalThis.gameState.selectedDecade;

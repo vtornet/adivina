@@ -113,6 +113,7 @@ Audio is controlled exclusively through `audio-manager.js`. Calling `stopAudio()
 | `gameplay-core.js` | Local game loop: `selectPlayers`, `startGame`, `nextPlayerOrEndGame`, `endGame` |
 | `stage.js` | Look of the game: disc states and countdown ring, solution card, results podium, confetti, equalizer |
 | `questions.js` | `setupQuestion`, `checkAnswer`, `updateAttemptsCounter` |
+| `songs-history.js` | Which songs to play: `pickSongs` (no repeats until the whole list has been heard), `markSongPlayed` (called when a song sounds). Per device, user, decade and category |
 | `audio-manager.js` | `playAudioSnippet`, `stopAudio` |
 | `online-functions.js` | Online game API calls; `createOnlineGame`, `pollOnlineGameStatus` |
 | `online-invites.js` | Invite polling, invite by username, game codes |
@@ -160,7 +161,7 @@ Same "TV set" look as the TikTok live game. Palette (CSS variables in `style.css
 
 ### Service Worker
 
-Cache name is `adivina-cancion-v1.4.1` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
+Cache name is `adivina-cancion-v1.4.2` in `public/sw.js`. When changing static assets that need cache-busting, update this version string.
 
 ### Admin Stats
 

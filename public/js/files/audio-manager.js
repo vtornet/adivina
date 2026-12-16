@@ -1,5 +1,6 @@
 import { logger } from "./logger.js";
 import { setDiscState } from "./stage.js";
+import { markSongPlayed, pickSongs } from "./songs-history.js";
 
 const SNIPPET_SECONDS = { 3: 4, 2: 6, 1: 10 };
 
@@ -74,7 +75,10 @@ export function playAudioSnippet() {
   globalThis.activeTimeUpdateListener = stopAudioListener;
   globalThis.audioPlayer.addEventListener("timeupdate", stopAudioListener);
 
-  globalThis.audioPlayer.play().catch((e) => {
+  const { selectedDecade, category } = globalThis.gameState;
+  const playing = globalThis.audioPlayer.play();
+  playing.then(() => markSongPlayed(selectedDecade, category, currentQuestion), () => {});
+  playing.catch((e) => {
     if (e.name === "AbortError") return;
 
     logger.warn("Audio no disponible, saltando canción:", audioSrc);
@@ -85,13 +89,16 @@ export function playAudioSnippet() {
     const currentPlayer = gs.players[gs.currentPlayerIndex];
     const brokenFile = currentPlayer.questions[currentPlayer.questionsAnswered]?.file;
 
+    // Sin audio en el servidor: se da por jugada para que no bloquee la vuelta (sin conexión, no)
+    if (navigator.onLine) markSongPlayed(gs.selectedDecade, gs.category, currentQuestion);
+
     const pool = globalThis.configuracionCanciones?.[gs.selectedDecade]?.[gs.category];
     if (pool && brokenFile) {
       const brokenIdx = pool.findIndex((s) => s.file === brokenFile);
       if (brokenIdx !== -1) pool.splice(brokenIdx, 1);
 
-      const usedFiles = new Set(currentPlayer.questions.map((q) => q.file));
-      const replacement = pool.find((s) => !usedFiles.has(s.file));
+      const inThisGame = gs.players.flatMap((p) => p.questions);
+      const [replacement] = pickSongs(gs.selectedDecade, gs.category, pool, 1, inThisGame);
       if (replacement) {
         currentPlayer.questions[currentPlayer.questionsAnswered] = replacement;
         globalThis.setupQuestion?.(gs.nextCallback);

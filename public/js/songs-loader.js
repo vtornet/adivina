@@ -124,6 +124,8 @@ async function loadAllSongs() {
   // Cargar todos los archivos de canciones específicos de cada década/categoría
   for (const decade of allDecadesDefined) {
     for (const category of allPossibleCategories) {
+      // Las demás listas no tienen audio: son canciones pop puestas por error
+      if (!VALID_CATEGORIES_PER_DECADE[decade]?.includes(category)) continue;
       loadPromises.push(
         loadSongsForDecadeAndCategory(decade, category).catch((e) => {
           return null;

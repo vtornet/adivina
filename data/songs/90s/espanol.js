@@ -555,14 +555,6 @@ globalThis.allSongsByDecadeAndCategory["90s"].espanol = [
     originalCategory: "espanol",
   },
   {
-    file: "90s/espanol/carlos-vives - fruta-fresca.mp3",
-    display: "Carlos Vives - Fruta Fresca",
-    listenUrl: "https://open.spotify.com/track/1lcaG7worZLgdGuniOfGje",
-    platform: "spotify",
-    originalDecade: "90s",
-    originalCategory: "espanol",
-  },
-  {
     file: "90s/espanol/chayanne - salome.mp3",
     display: "Chayanne - Salomé",
     listenUrl: "https://open.spotify.com/track/4dtlsMh8wam865qaU4WEnM",

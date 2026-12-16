@@ -4,6 +4,7 @@ import { showAppAlert, showAppModal } from "./modal-functions.js";
 import { isPremiumSelection, hasPremiumAccess, showPremiumModal } from "./premium-functions.js";
 import { copyOnlineGameCode } from "./online-invites.js";
 import { showHeadphonesTip } from "./helpers.js";
+import { pickSongs } from "./songs-history.js";
 
 export async function createOnlineGame() {
   const decade = document.getElementById("online-decade-select").value;
@@ -22,8 +23,7 @@ export async function createOnlineGame() {
   }
 
   try {
-    await loadSongsForDecadeAndCategory(decade, category);
-    const songsArray = configuracionCanciones[decade][category].sort(() => 0.5 - Math.random()).slice(0, 10);
+    const songsArray = await getSongsForOnlineMatch(decade, category);
 
     if (songsArray.length < 10) {
       showAppAlert("No hay suficientes canciones en esta categoría.");
@@ -196,50 +196,10 @@ export async function joinOnlineGameFromPending(code, playerName, email) {
   }
 }
 
+/** Canciones de un duelo: las mismas para los dos, elegidas según lo que ya ha oído quien lo crea. */
 export async function getSongsForOnlineMatch(decade, category) {
   await loadSongsForDecadeAndCategory(decade, category);
-  if (gameState.selectedDecade === "Todas") {
-    gameState.category = category;
-
-    const allDecades = ["80s", "90s", "00s", "10s", "Actual"];
-
-    let mergedSongs = [];
-
-    for (const dec of allDecades) {
-      try {
-        await loadSongsForDecadeAndCategory(dec, category);
-
-        if (
-          configuracionCanciones[dec] &&
-          configuracionCanciones[dec][category] &&
-          Array.isArray(configuracionCanciones[dec][category])
-        ) {
-          mergedSongs = mergedSongs.concat(configuracionCanciones[dec][category]);
-        }
-      } catch (e) {
-        logger.warn(`No se pudieron cargar canciones de ${dec} - ${category}`, e);
-      }
-    }
-
-    // Guardamos mezcla global
-    configuracionCanciones["Todas"] = configuracionCanciones["Todas"] || {};
-    configuracionCanciones["Todas"][category] = mergedSongs;
-
-    // Validación mínima
-    if (mergedSongs.length < gameState.totalQuestionsPerPlayer) {
-      showAppAlert(
-        `No hay suficientes canciones en la categoría ${getCategoryLabel(category)} para jugar en Todas las Décadas.`,
-      );
-      return;
-    }
-
-    showScreen("player-selection-screen");
-    return;
-  }
-
-  const songs = configuracionCanciones[decade][category];
-  const shuffled = [...songs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 10);
+  return pickSongs(decade, category, configuracionCanciones[decade]?.[category] || [], 10);
 }
 
 export async function startOnlineGame() {

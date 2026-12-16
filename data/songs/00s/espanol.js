@@ -697,14 +697,6 @@ globalThis.allSongsByDecadeAndCategory["00s"].espanol = [
     originalCategory: "espanol",
   },
   {
-    file: "00s/espanol/rosa-lopez - europes-living-a-celebration.mp3",
-    display: "Rosa Lopez - Europes Living A Celebration",
-    listenUrl: "https://open.spotify.com/track/0wMCwhZ5feLebVj8hTEkhL",
-    platform: "spotify",
-    originalDecade: "00s",
-    originalCategory: "espanol",
-  },
-  {
     file: "00s/espanol/rosana - a-fuego-lento.mp3",
     display: "Rosana - A Fuego Lento",
     listenUrl: "https://open.spotify.com/track/7nK3q1GgJDxlWfCwtiLV5a",

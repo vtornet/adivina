@@ -162,14 +162,6 @@ globalThis.allSongsByDecadeAndCategory["80s"].series = [
     originalCategory: "series",
   },
   {
-    file: "80s/series/el-coche-fantastico - 1982.mp3",
-    display: "El Coche Fantástico - (1982)",
-    listenUrl: "URL_DE_BUSQUEDA_PENDIENTE_EL_CONTRAATAQUE___1983",
-    platform: "youtube",
-    originalDecade: "80s",
-    originalCategory: "series",
-  },
-  {
     file: "80s/series/el-equipo-a - 1983.mp3",
     display: "El Equipo A - (1983)",
     listenUrl: "URL_DE_BUSQUEDA_PENDIENTE_EL_EQUIPO_A___1983",

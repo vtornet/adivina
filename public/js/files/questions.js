@@ -4,18 +4,10 @@ import { showScreen } from "./screen-functions.js";
 import { getDecadeLabel, getCategoryLabel } from "./app-info-functions.js";
 import { parseDisplay } from "./helpers.js";
 import { playAudioSnippet, snippetSeconds } from "./audio-manager.js";
+import { markSongPlayed, songKey } from "./songs-history.js";
 import { setDiscState, showSolution, hideSolution, launchConfetti } from "./stage.js";
 
 const ANSWER_KEYS = ["A", "B", "C", "D"];
-
-// Título sin tildes ni signos, para no ofrecer dos veces la misma canción con archivos distintos
-function songKey(song) {
-  return String(song.display || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
 
 /**
  * Configura la siguiente pregunta del juego.
@@ -191,6 +183,8 @@ export function checkAnswer(isCorrect, button, nextPlayerOrEndGameCallback) {
   setDiscState("played");
   const player = globalThis.gameState.players[globalThis.gameState.currentPlayerIndex];
   const song = player.questions[player.questionsAnswered];
+  // Por si ha respondido antes de que el audio terminase de arrancar
+  markSongPlayed(globalThis.gameState.selectedDecade, globalThis.gameState.category, song);
 
   if (isCorrect) {
     globalThis.sfxAcierto.currentTime = 0;

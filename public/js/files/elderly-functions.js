@@ -1,6 +1,7 @@
 import { showAppAlert } from "./modal-functions.js";
 import { showScreen } from "./screen-functions.js";
 import { logger } from "./logger.js";
+import { pickSongs } from "./songs-history.js";
 
 // main.js - Funciones para el modo "elderly"
 let elderlyPlayerCount = 1; // Por defecto 1 jugador para el input inicial
@@ -85,12 +86,16 @@ export async function startElderlyModeGame() {
       return;
     }
 
-    // Asignar preguntas aleatorias a cada jugador (igual que en startGame)
-    let shuffledSongs = [...allSongsToChooseFrom].sort(() => 0.5 - Math.random());
-
-    for (let i = 0; i < gameState.players.length; i++) {
-      gameState.players[i].questions = shuffledSongs.splice(0, gameState.totalQuestionsPerPlayer);
-    }
+    // Asignar preguntas a cada jugador (igual que en startGame)
+    const songs = pickSongs(
+      gameState.selectedDecade,
+      gameState.category,
+      allSongsToChooseFrom,
+      gameState.totalQuestionsPerPlayer * gameState.players.length,
+    );
+    gameState.players.forEach((player) => {
+      player.questions = songs.splice(0, gameState.totalQuestionsPerPlayer);
+    });
 
     gameState.currentPlayerIndex = 0;
     setupQuestion();

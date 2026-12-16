@@ -435,14 +435,6 @@ globalThis.allSongsByDecadeAndCategory["80s"].tv = [
     originalCategory: "tv",
   },
   {
-    file: "80s/tv/sabado-cine - 1989.mp3",
-    display: "Sábado Cine - (1976)",
-    listenUrl: "URL_DE_BUSQUEDA_PENDIENTE_SABADO_CINE___1986",
-    platform: "youtube",
-    originalDecade: "80s",
-    originalCategory: "tv",
-  },
-  {
     file: "80s/tv/sabado-noche - 1987.mp3",
     display: "Sábado Noche - (1987)",
     listenUrl: "URL_DE_BUSQUEDA_PENDIENTE_SABADO_NOCHE___1987",
